@@ -1,0 +1,70 @@
+name: hue_travel_app
+description: Ứng dụng khám phá và đặt khách sạn tại Huế
+
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^3.8.1
+  firebase_auth: ^5.3.4
+  cloud_firestore: ^5.6.0
+  firebase_storage: ^12.4.0
+  firebase_messaging: ^15.2.0
+  
+  # Google Maps
+  google_maps_flutter: ^2.5.0
+  geolocator: ^10.1.0
+  geocoding: ^2.1.1
+  
+  # UI & Images
+  cached_network_image: ^3.3.0
+  flutter_rating_bar: ^4.0.1
+  carousel_slider: ^5.0.0
+  shimmer: ^3.0.0
+  photo_view: ^0.14.0
+  
+  # State Management
+  provider: ^6.1.1
+  
+  # Utils
+  intl: ^0.18.1
+  shared_preferences: ^2.2.2
+  uuid: ^4.2.1
+  url_launcher: ^6.2.2
+  
+  # Notifications
+  flutter_local_notifications: ^19.0.0
+  
+  # HTTP
+  http: ^1.1.0
+  dio: ^5.4.0
+
+  cupertino_icons: ^1.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/app_icon.png"
+  adaptive_icon_background: "#4F46E5"
+  adaptive_icon_foreground: "assets/icons/app_icon.png"
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/icons/
