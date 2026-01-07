@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../models/hotel_model.dart';
 
 class HotelCard extends StatelessWidget {
-  final HotelModel hotel;
+  final Hotel hotel;
   final VoidCallback onTap;
   final VoidCallback? onFavoritePressed;
   final bool showFavorite;
@@ -38,42 +39,35 @@ class HotelCard extends StatelessWidget {
                     topLeft: Radius.circular(16),
                     topRight: Radius.circular(16),
                   ),
-                  child: Image.network(
-                    hotel.imageUrl,
+                  child: CachedNetworkImage(
+                    imageUrl: hotel.imageUrl,
                     height: 200,
                     width: double.infinity,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        height: 200,
-                        color: Colors.grey[300],
-                        child: Center(
-                          child: Icon(
-                            Icons.hotel,
-                            size: 60,
-                            color: Colors.grey[500],
-                          ),
+                    placeholder: (context, url) => Container(
+                      height: 200,
+                      color: Colors.grey[200],
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
                         ),
-                      );
-                    },
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Container(
-                        height: 200,
-                        color: Colors.grey[200],
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            value: loadingProgress.expectedTotalBytes != null
-                                ? loadingProgress.cumulativeBytesLoaded /
-                                    loadingProgress.expectedTotalBytes!
-                                : null,
-                          ),
+                      ),
+                    ),
+                    errorWidget: (context, url, error) => Container(
+                      height: 200,
+                      color: Colors.grey[300],
+                      child: Center(
+                        child: Icon(
+                          Icons.hotel,
+                          size: 60,
+                          color: Colors.grey[500],
                         ),
-                      );
-                    },
+                      ),
+                    ),
+                    memCacheWidth: 800,
                   ),
                 ),
-                
+
                 // Rating Badge
                 Positioned(
                   top: 12,
@@ -108,48 +102,37 @@ class HotelCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                
-                // Favorite Button
-                if (showFavorite)
-                  Positioned(
-                    top: 12,
-                    left: 12,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black26,
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: onFavoritePressed,
-                          customBorder: CircleBorder(),
-                          child: Padding(
-                            padding: EdgeInsets.all(8),
-                            child: Icon(
-                              hotel.isFavorite
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                              color: hotel.isFavorite
-                                  ? Colors.red
-                                  : Colors.grey[700],
-                              size: 24,
-                            ),
-                          ),
+
+                // Price Badge
+                Positioned(
+                  bottom: 12,
+                  right: 12,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
                         ),
+                      ],
+                    ),
+                    child: Text(
+                      '${NumberFormat('#,###').format(hotel.pricePerNight)}đ',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: Colors.orange[700],
                       ),
                     ),
                   ),
+                ),
               ],
             ),
-            
+
             // Info Section
             Padding(
               padding: EdgeInsets.all(16),
@@ -168,7 +151,7 @@ class HotelCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 8),
-                  
+
                   // Address
                   Row(
                     children: [
@@ -192,7 +175,7 @@ class HotelCard extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: 6),
-                  
+
                   // Phone
                   Row(
                     children: [
@@ -212,7 +195,7 @@ class HotelCard extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: 12),
-                  
+
                   // Amenities
                   Wrap(
                     spacing: 8,
@@ -239,65 +222,32 @@ class HotelCard extends StatelessWidget {
                     }).toList(),
                   ),
                   SizedBox(height: 16),
-                  
-                  // Price and Book Button
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Giá từ',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 12,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              '${NumberFormat('#,###').format(hotel.pricePerNight)}đ',
-                              style: TextStyle(
-                                color: Color(0xFF6A5ACD),
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              'mỗi đêm',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
+
+                  // Book Button
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ElevatedButton(
+                      onPressed: onTap,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Color(0xFF6A5ACD),
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        elevation: 2,
+                      ),
+                      child: Text(
+                        'Đặt ngay',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
                         ),
                       ),
-                      ElevatedButton(
-                        onPressed: onTap,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Color(0xFF6A5ACD),
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          elevation: 2,
-                        ),
-                        child: Text(
-                          'Đặt ngay',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),

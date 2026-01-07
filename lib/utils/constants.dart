@@ -7,9 +7,9 @@ class AppConstants {
 
   // Firebase Collections
   static const String hotelsCollection = 'hotels';
-  static const String attractionsCollection = 'attractions';
-  static const String foodsCollection = 'foods';
-  static const String eventsCollection = 'events';
+  static const String attractionsCollection = 'places';
+  static const String foodsCollection = 'restaurants';
+  static const String eventsCollection = 'tours';
   static const String vehiclesCollection = 'vehicles';
   static const String bookingsCollection = 'bookings';
   static const String rentalsCollection = 'rentals';

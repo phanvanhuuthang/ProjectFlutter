@@ -8,6 +8,7 @@ import 'attractions/attractions_screen.dart' as attractions;
 import 'foods/foods_screen.dart' as foods;
 import 'events/events_screen.dart' as events;
 import 'vehicles/vehicles_screen.dart';
+import 'hotels/hotels_screen.dart' as hotels;
 import 'profile/profile_screen.dart' as profile;
 
 class MainScreen extends StatefulWidget {
@@ -18,28 +19,26 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
+  late final PageController _pageController;
 
-  // Lazy load screens
-  Widget _getScreen(int index) {
-    switch (index) {
-      case 0:
-        return const HomeScreen();
-      case 1:
-        return attractions.AttractionsScreen();
-      case 2:
-        return foods.FoodsScreen();
-      case 3:
-        return events.EventsScreen();
-      case 4:
-        return const VehiclesScreen();
-      default:
-        return const HomeScreen();
-    }
-  }
+  // Cache screens để tránh rebuild
+  late final List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
+    _pageController = PageController(initialPage: 0);
+
+    // Khởi tạo các screens một lần
+    _screens = [
+      const HomeScreen(),
+      hotels.HotelsScreen(),
+      attractions.AttractionsScreen(),
+      foods.FoodsScreen(),
+      events.EventsScreen(),
+      const VehiclesScreen(),
+    ];
+
     // Load user bookings, rentals, and favorites
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -57,13 +56,22 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _getScreen(_currentIndex),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) {
-          if (index == 5) {
+          if (index == 6) {
             // Navigate to profile
             Navigator.push(
               context,
@@ -84,6 +92,10 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Trang chủ',
           ),
           BottomNavigationBarItem(
+            icon: Icon(Icons.hotel),
+            label: 'Khách sạn',
+          ),
+          BottomNavigationBarItem(
             icon: Icon(Icons.camera_alt),
             label: 'Địa điểm',
           ),
@@ -101,17 +113,6 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => profile.ProfileScreen()),
-          );
-        },
-        child: Icon(Icons.person),
-        backgroundColor: Theme.of(context).primaryColor,
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
     );
   }
 }

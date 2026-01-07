@@ -5,6 +5,7 @@ import '../../models/hotel_model.dart';
 import '../../models/booking_model.dart';
 import '../../providers/booking_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../bookings/my_bookings_screen.dart';
 
 class BookingScreen extends StatefulWidget {
   final Hotel hotel;
@@ -20,7 +21,7 @@ class _BookingScreenState extends State<BookingScreen> {
   DateTime? _checkIn;
   DateTime? _checkOut;
   int _guests = 2;
-  
+
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -60,13 +61,13 @@ class _BookingScreenState extends State<BookingScreen> {
   Future<void> _selectDate(BuildContext context, bool isCheckIn) async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: isCheckIn 
+      initialDate: isCheckIn
           ? (_checkIn ?? DateTime.now())
           : (_checkOut ?? DateTime.now().add(Duration(days: 1))),
       firstDate: isCheckIn ? DateTime.now() : (_checkIn ?? DateTime.now()),
       lastDate: DateTime.now().add(Duration(days: 365)),
     );
-    
+
     if (picked != null) {
       setState(() {
         if (isCheckIn) {
@@ -83,7 +84,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   Future<void> _submitBooking() async {
     if (!_formKey.currentState!.validate()) return;
-    
+
     if (_checkIn == null || _checkOut == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Vui lòng chọn ngày nhận và trả phòng')),
@@ -113,26 +114,40 @@ class _BookingScreenState extends State<BookingScreen> {
       customerName: _nameController.text,
       customerEmail: _emailController.text,
       customerPhone: _phoneController.text,
-      specialRequest: _specialRequestController.text.isEmpty 
-          ? null 
+      specialRequest: _specialRequestController.text.isEmpty
+          ? null
           : _specialRequestController.text,
     );
 
-    final bookingProvider = Provider.of<BookingProvider>(context, listen: false);
-    
+    final bookingProvider =
+        Provider.of<BookingProvider>(context, listen: false);
+
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => Center(child: CircularProgressIndicator()),
     );
 
+    // Update user info if changed
+    if (authProvider.userModel != null) {
+      final currentUser = authProvider.userModel!;
+      if (currentUser.name != _nameController.text ||
+          currentUser.phone != _phoneController.text) {
+        await authProvider.updateUserProfile(
+          name: _nameController.text,
+          phone: _phoneController.text,
+        );
+      }
+    }
+
     bool success = await bookingProvider.createBooking(booking);
-    
+
     Navigator.pop(context); // Close loading dialog
 
     if (success) {
       showDialog(
         context: context,
+        barrierDismissible: false,
         builder: (context) => AlertDialog(
           title: Row(
             children: [
@@ -148,6 +163,19 @@ class _BookingScreenState extends State<BookingScreen> {
                 Navigator.pop(context); // Close dialog
                 Navigator.pop(context); // Close booking screen
                 Navigator.pop(context); // Close hotel detail
+              },
+              child: Text('Đóng'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context); // Close dialog
+                Navigator.pop(context); // Close booking screen
+                Navigator.pop(context); // Close hotel detail
+                // Navigate to my bookings screen
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => MyBookingsScreen()),
+                );
               },
               child: Text('Xem đơn đặt'),
             ),
@@ -308,7 +336,7 @@ class _BookingScreenState extends State<BookingScreen> {
             ),
             SizedBox(height: 4),
             Text(
-              date != null 
+              date != null
                   ? DateFormat('dd/MM/yyyy').format(date)
                   : 'Chọn ngày',
               style: TextStyle(
@@ -341,9 +369,8 @@ class _BookingScreenState extends State<BookingScreen> {
               children: [
                 IconButton(
                   icon: Icon(Icons.remove_circle_outline),
-                  onPressed: _guests > 1 
-                      ? () => setState(() => _guests--)
-                      : null,
+                  onPressed:
+                      _guests > 1 ? () => setState(() => _guests--) : null,
                 ),
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -496,7 +523,7 @@ class _BookingScreenState extends State<BookingScreen> {
             ),
             SizedBox(height: 12),
             _buildPriceRow(
-              '${widget.room.price.toStringAsFixed(0)}đ x ${_calculateNights()} đêm',
+              '${NumberFormat('#,###', 'vi_VN').format(widget.room.price)} đ x ${_calculateNights()} đêm',
               _calculateTotal(),
             ),
             Divider(height: 24),
@@ -512,6 +539,7 @@ class _BookingScreenState extends State<BookingScreen> {
   }
 
   Widget _buildPriceRow(String label, double amount, {bool isTotal = false}) {
+    final currencyFormat = NumberFormat('#,###', 'vi_VN');
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -524,7 +552,7 @@ class _BookingScreenState extends State<BookingScreen> {
           ),
         ),
         Text(
-          '${amount.toStringAsFixed(0)}đ',
+          '${currencyFormat.format(amount)} đ',
           style: TextStyle(
             fontSize: isTotal ? 20 : 16,
             fontWeight: FontWeight.bold,
@@ -555,7 +583,7 @@ class _BookingScreenState extends State<BookingScreen> {
             padding: EdgeInsets.symmetric(vertical: 16),
           ),
           child: Text(
-            'Xác nhận đặt phòng - ${_calculateTotal().toStringAsFixed(0)}đ',
+            'Xác nhận đặt phòng - ${NumberFormat('#,###', 'vi_VN').format(_calculateTotal())} đ',
             style: TextStyle(fontSize: 16),
           ),
         ),

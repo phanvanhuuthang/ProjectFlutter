@@ -102,6 +102,10 @@ class Room {
   final int size;
   final String imageUrl;
   final List<String> amenities;
+  final int availableRooms;
+  final String bedType;
+  final String description;
+  final List<String> gallery;
 
   Room({
     required this.id,
@@ -111,6 +115,10 @@ class Room {
     required this.size,
     required this.imageUrl,
     required this.amenities,
+    this.availableRooms = 5,
+    this.bedType = 'Giường đôi',
+    this.description = '',
+    this.gallery = const [],
   });
 
   factory Room.fromMap(Map<String, dynamic> map) {
@@ -122,6 +130,10 @@ class Room {
       size: map['size'] ?? 0,
       imageUrl: map['imageUrl'] ?? '',
       amenities: List<String>.from(map['amenities'] ?? []),
+      availableRooms: map['availableRooms'] ?? 5,
+      bedType: map['bedType'] ?? 'Giường đôi',
+      description: map['description'] ?? '',
+      gallery: List<String>.from(map['gallery'] ?? [map['imageUrl'] ?? '']),
     );
   }
 
@@ -134,6 +146,10 @@ class Room {
       'size': size,
       'imageUrl': imageUrl,
       'amenities': amenities,
+      'availableRooms': availableRooms,
+      'bedType': bedType,
+      'description': description,
+      'gallery': gallery,
     };
   }
 }

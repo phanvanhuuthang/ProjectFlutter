@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../models/attraction_model.dart';
+import '../../providers/favorite_provider.dart';
+import '../../providers/auth_provider.dart';
 
-class AttractionDetailScreen extends StatelessWidget {
+class AttractionDetailScreen extends StatefulWidget {
   final Attraction attraction;
 
   const AttractionDetailScreen({required this.attraction});
 
+  @override
+  _AttractionDetailScreenState createState() => _AttractionDetailScreenState();
+}
+
+class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -19,11 +27,11 @@ class AttractionDetailScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildHeader(),
+                _buildEntryFee(),
                 _buildInfoCards(),
                 _buildDescription(),
                 _buildHighlights(),
                 _buildTips(),
-                _buildMap(),
                 SizedBox(height: 20),
               ],
             ),
@@ -34,12 +42,16 @@ class AttractionDetailScreen extends StatelessWidget {
   }
 
   Widget _buildAppBar(BuildContext context) {
+    final favoriteProvider = Provider.of<FavoriteProvider>(context);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final isFavorite = favoriteProvider.isFavorite(widget.attraction.id);
+
     return SliverAppBar(
       expandedHeight: 300,
       pinned: true,
       flexibleSpace: FlexibleSpaceBar(
         background: CachedNetworkImage(
-          imageUrl: attraction.imageUrl,
+          imageUrl: widget.attraction.imageUrl,
           fit: BoxFit.cover,
         ),
       ),
@@ -54,9 +66,36 @@ class AttractionDetailScreen extends StatelessWidget {
         IconButton(
           icon: CircleAvatar(
             backgroundColor: Colors.white,
-            child: Icon(Icons.favorite_border, color: Colors.red),
+            child: Icon(
+              isFavorite ? Icons.favorite : Icons.favorite_border,
+              color: Colors.red,
+            ),
           ),
-          onPressed: () {},
+          onPressed: () {
+            if (authProvider.user != null) {
+              favoriteProvider.toggleFavorite(
+                authProvider.user!.uid,
+                widget.attraction.id,
+              );
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isFavorite
+                        ? 'Đã xóa khỏi yêu thích'
+                        : 'Đã thêm vào yêu thích',
+                  ),
+                  duration: Duration(seconds: 1),
+                ),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Vui lòng đăng nhập để sử dụng chức năng này'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            }
+          },
         ),
       ],
     );
@@ -75,7 +114,7 @@ class AttractionDetailScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              attraction.category,
+              widget.attraction.category,
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 12,
@@ -85,7 +124,7 @@ class AttractionDetailScreen extends StatelessWidget {
           ),
           SizedBox(height: 12),
           Text(
-            attraction.name,
+            widget.attraction.name,
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
@@ -105,7 +144,7 @@ class AttractionDetailScreen extends StatelessWidget {
                     Icon(Icons.star, size: 18, color: Colors.orange[700]),
                     SizedBox(width: 4),
                     Text(
-                      '${attraction.rating}',
+                      '${widget.attraction.rating}',
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -113,7 +152,7 @@ class AttractionDetailScreen extends StatelessWidget {
               ),
               SizedBox(width: 12),
               Text(
-                '(${attraction.reviews.toStringAsFixed(0)} đánh giá)',
+                '(${widget.attraction.reviews.toStringAsFixed(0)} đánh giá)',
                 style: TextStyle(color: Colors.grey),
               ),
             ],
@@ -132,7 +171,7 @@ class AttractionDetailScreen extends StatelessWidget {
             child: _buildInfoCard(
               icon: Icons.access_time,
               title: 'Thời gian',
-              value: attraction.duration,
+              value: widget.attraction.duration,
               color: Colors.blue,
             ),
           ),
@@ -141,9 +180,9 @@ class AttractionDetailScreen extends StatelessWidget {
             child: _buildInfoCard(
               icon: Icons.monetization_on,
               title: 'Giá vé',
-              value: attraction.price == 0
+              value: widget.attraction.price == 0
                   ? 'Miễn phí'
-                  : '${attraction.price.toStringAsFixed(0)}đ',
+                  : '${widget.attraction.price.toStringAsFixed(0)}đ',
               color: Colors.green,
             ),
           ),
@@ -215,7 +254,7 @@ class AttractionDetailScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  attraction.description,
+                  widget.attraction.description,
                   style: TextStyle(
                     fontSize: 15,
                     height: 1.6,
@@ -231,7 +270,7 @@ class AttractionDetailScreen extends StatelessWidget {
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Thời điểm đẹp: ${attraction.bestTime}',
+                        'Thời điểm đẹp: ${widget.attraction.bestTime}',
                         style: TextStyle(fontWeight: FontWeight.w500),
                       ),
                     ),
@@ -244,7 +283,7 @@ class AttractionDetailScreen extends StatelessWidget {
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Giờ mở cửa: ${attraction.openTime}',
+                        'Giờ mở cửa: ${widget.attraction.openTime}',
                         style: TextStyle(fontWeight: FontWeight.w500),
                       ),
                     ),
@@ -281,7 +320,7 @@ class AttractionDetailScreen extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: attraction.highlights.map((highlight) {
+            children: widget.attraction.highlights.map((highlight) {
               return Container(
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
@@ -340,7 +379,7 @@ class AttractionDetailScreen extends StatelessWidget {
             ),
             SizedBox(height: 12),
             Text(
-              attraction.tips,
+              widget.attraction.tips,
               style: TextStyle(
                 fontSize: 15,
                 height: 1.5,
@@ -353,49 +392,67 @@ class AttractionDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMap() {
-    return Padding(
-      padding: EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.location_on, color: Colors.red),
-              SizedBox(width: 8),
-              Text(
-                'Vị trí',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
+  Widget _buildEntryFee() {
+    // Chỉ hiển thị khi có giá vé (entryFee > 0)
+    if (widget.attraction.entryFee == 0) {
+      return SizedBox.shrink();
+    }
+
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      padding: EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0xFF4F46E5).withOpacity(0.3),
+            blurRadius: 8,
+            offset: Offset(0, 4),
           ),
-          SizedBox(height: 12),
+        ],
+      ),
+      child: Row(
+        children: [
           Container(
-            height: 200,
+            padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey[300]!),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: GoogleMap(
-                initialCameraPosition: CameraPosition(
-                  target: LatLng(attraction.latitude, attraction.longitude),
-                  zoom: 15,
-                ),
-                markers: {
-                  Marker(
-                    markerId: MarkerId(attraction.id),
-                    position: LatLng(attraction.latitude, attraction.longitude),
-                    infoWindow: InfoWindow(title: attraction.name),
+            child: Icon(
+              Icons.confirmation_number,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+          SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Giá vé tham quan',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w500,
                   ),
-                },
-                zoomControlsEnabled: false,
-                mapToolbarEnabled: false,
-              ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  '${NumberFormat('#,###').format(widget.attraction.entryFee)} đ',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

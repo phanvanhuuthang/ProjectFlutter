@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/vehicle_provider.dart';
+import '../../services/search_filter_service.dart';
 import '../../widgets/vehicle_card.dart';
 import '../../utils/constants.dart';
 import 'vehicle_detail_screen.dart' show VehicleDetailScreen;
@@ -181,9 +182,8 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                 color: isSelected ? null : Colors.grey[100],
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: isSelected
-                      ? AppColors.primaryColor
-                      : Colors.grey[300]!,
+                  color:
+                      isSelected ? AppColors.primaryColor : Colors.grey[300]!,
                   width: isSelected ? 2 : 1,
                 ),
                 boxShadow: isSelected
@@ -211,7 +211,8 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                      fontWeight:
+                          isSelected ? FontWeight.bold : FontWeight.w600,
                       color: isSelected ? Colors.white : Colors.grey[700],
                     ),
                   ),
@@ -390,7 +391,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  
+
                   // Header
                   Padding(
                     padding: const EdgeInsets.all(16),
@@ -411,9 +412,9 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                       ],
                     ),
                   ),
-                  
+
                   const Divider(),
-                  
+
                   Expanded(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(24),
@@ -501,7 +502,8 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                             runSpacing: 8,
                             children: [
                               _buildFeatureChip('Tự động', Icons.settings),
-                              _buildFeatureChip('Số sàn', Icons.settings_suggest),
+                              _buildFeatureChip(
+                                  'Số sàn', Icons.settings_suggest),
                             ],
                           ),
                           const SizedBox(height: 24),
@@ -519,7 +521,8 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                             spacing: 8,
                             runSpacing: 8,
                             children: [
-                              _buildFeatureChip('Xăng', Icons.local_gas_station),
+                              _buildFeatureChip(
+                                  'Xăng', Icons.local_gas_station),
                               _buildFeatureChip('Dầu', Icons.oil_barrel),
                               _buildFeatureChip('Điện', Icons.electric_bolt),
                             ],
@@ -653,7 +656,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              
+
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -673,15 +676,17 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   ],
                 ),
               ),
-              
+
               const Divider(),
-              
+
               _buildSortOption('Phổ biến nhất', 'popular', Icons.trending_up),
-              _buildSortOption('Giá thấp đến cao', 'price_asc', Icons.arrow_upward),
-              _buildSortOption('Giá cao đến thấp', 'price_desc', Icons.arrow_downward),
+              _buildSortOption(
+                  'Giá thấp đến cao', 'price_asc', Icons.arrow_upward),
+              _buildSortOption(
+                  'Giá cao đến thấp', 'price_desc', Icons.arrow_downward),
               _buildSortOption('Đánh giá cao nhất', 'rating', Icons.star),
               _buildSortOption('Mới nhất', 'newest', Icons.new_releases),
-              
+
               SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
             ],
           ),
@@ -692,7 +697,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
 
   Widget _buildSortOption(String title, String value, IconData icon) {
     final isSelected = _sortBy == value;
-    
+
     return ListTile(
       leading: Icon(
         icon,
@@ -723,7 +728,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
           _priceRange.start,
           _priceRange.end,
         );
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Đã áp dụng bộ lọc'),
@@ -735,7 +740,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
 
   void _applySorting(String sortBy) {
     context.read<VehicleProvider>().sortVehicles(sortBy);
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Đã sắp xếp theo: ${_getSortLabel(sortBy)}'),

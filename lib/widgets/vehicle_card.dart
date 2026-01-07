@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../models/vehicle_model.dart';
 
 class VehicleCard extends StatelessWidget {
@@ -68,33 +69,42 @@ class VehicleCard extends StatelessWidget {
                       topLeft: Radius.circular(16),
                       topRight: Radius.circular(16),
                     ),
-                    child: Image.network(
-                      vehicle.imageUrl,
+                    child: CachedNetworkImage(
+                      imageUrl: vehicle.imageUrl,
                       height: 200,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          height: 200,
-                          color: Colors.grey[300],
-                          child: Center(
-                            child: Icon(
-                              _getTypeIcon(),
-                              size: 60,
-                              color: Colors.grey[500],
-                            ),
+                      placeholder: (context, url) => Container(
+                        height: 200,
+                        color: Colors.grey[200],
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
                           ),
-                        );
-                      },
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        height: 200,
+                        color: Colors.grey[300],
+                        child: Center(
+                          child: Icon(
+                            _getTypeIcon(),
+                            size: 60,
+                            color: Colors.grey[500],
+                          ),
+                        ),
+                      ),
+                      memCacheWidth: 800,
                     ),
                   ),
-                  
+
                   // Type Badge
                   Positioned(
                     top: 12,
                     left: 12,
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: _getTypeColor(),
                         borderRadius: BorderRadius.circular(20),
@@ -127,13 +137,14 @@ class VehicleCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  
+
                   // Availability Badge
                   Positioned(
                     top: 12,
                     right: 12,
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: vehicle.isAvailable ? Colors.green : Colors.red,
                         borderRadius: BorderRadius.circular(20),
@@ -149,7 +160,9 @@ class VehicleCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            vehicle.isAvailable ? Icons.check_circle : Icons.cancel,
+                            vehicle.isAvailable
+                                ? Icons.check_circle
+                                : Icons.cancel,
                             color: Colors.white,
                             size: 14,
                           ),
@@ -168,7 +181,7 @@ class VehicleCard extends StatelessWidget {
                   ),
                 ],
               ),
-              
+
               // Info Section
               Padding(
                 padding: EdgeInsets.all(16),
@@ -187,7 +200,7 @@ class VehicleCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 10),
-                    
+
                     // Specs Row
                     Row(
                       children: [
@@ -201,7 +214,7 @@ class VehicleCard extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: 12),
-                    
+
                     // Features
                     if (vehicle.features.isNotEmpty)
                       Wrap(
@@ -229,72 +242,77 @@ class VehicleCard extends StatelessWidget {
                         }).toList(),
                       ),
                     SizedBox(height: 16),
-                    
-                    // Price and Action
+
+                    // Price and Contact
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         // Price
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Giá thuê',
+                              style: TextStyle(
+                                color: Colors.grey[600],
+                                fontSize: 12,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '${NumberFormat('#,###').format(vehicle.pricePerDay)}đ',
+                                  style: TextStyle(
+                                    color: Color(0xFF6A5ACD),
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  '/ngày',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+
+                        // Contact Button
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
+                              Icon(
+                                Icons.phone,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                              SizedBox(width: 6),
                               Text(
-                                'Giá thuê',
+                                vehicle.ownerPhone.isNotEmpty
+                                    ? vehicle.ownerPhone
+                                    : '0234567890',
                                 style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 12,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
                                 ),
                               ),
-                              SizedBox(height: 2),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    '${NumberFormat('#,###').format(vehicle.pricePerDay)}đ',
-                                    style: TextStyle(
-                                      color: Color(0xFF6A5ACD),
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    '/ngày',
-                                    style: TextStyle(
-                                      color: Colors.grey[600],
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
                             ],
-                          ),
-                        ),
-                        
-                        // Action Button
-                        ElevatedButton(
-                          onPressed: vehicle.isAvailable ? onTap : null,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Color(0xFF6A5ACD),
-                            foregroundColor: Colors.white,
-                            disabledBackgroundColor: Colors.grey[300],
-                            disabledForegroundColor: Colors.grey[600],
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 12,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            elevation: vehicle.isAvailable ? 2 : 0,
-                          ),
-                          child: Text(
-                            vehicle.isAvailable ? 'Thuê ngay' : 'Hết xe',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                            ),
                           ),
                         ),
                       ],

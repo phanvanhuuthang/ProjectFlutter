@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:provider/provider.dart';
 import '../../models/food_model.dart';
+import '../../providers/favorite_provider.dart';
+import '../../providers/auth_provider.dart';
 
-class FoodDetailScreen extends StatelessWidget {
+class FoodDetailScreen extends StatefulWidget {
   final Food food;
 
   const FoodDetailScreen({required this.food});
 
+  @override
+  State<FoodDetailScreen> createState() => _FoodDetailScreenState();
+}
+
+class _FoodDetailScreenState extends State<FoodDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -34,6 +42,10 @@ class FoodDetailScreen extends StatelessWidget {
   }
 
   Widget _buildAppBar(BuildContext context) {
+    final favoriteProvider = Provider.of<FavoriteProvider>(context);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final isFavorite = favoriteProvider.isFavorite(widget.food.id);
+
     return SliverAppBar(
       expandedHeight: 300,
       pinned: true,
@@ -42,10 +54,10 @@ class FoodDetailScreen extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             CachedNetworkImage(
-              imageUrl: food.imageUrl,
+              imageUrl: widget.food.imageUrl,
               fit: BoxFit.cover,
             ),
-            if (food.spicyLevel > 0)
+            if (widget.food.spicyLevel > 0)
               Positioned(
                 bottom: 16,
                 left: 16,
@@ -69,7 +81,7 @@ class FoodDetailScreen extends StatelessWidget {
                         (index) => Icon(
                           Icons.local_fire_department,
                           size: 16,
-                          color: index < food.spicyLevel
+                          color: index < widget.food.spicyLevel
                               ? Colors.red
                               : Colors.grey[300],
                         ),
@@ -88,6 +100,42 @@ class FoodDetailScreen extends StatelessWidget {
         ),
         onPressed: () => Navigator.pop(context),
       ),
+      actions: [
+        IconButton(
+          icon: CircleAvatar(
+            backgroundColor: Colors.white,
+            child: Icon(
+              isFavorite ? Icons.favorite : Icons.favorite_border,
+              color: isFavorite ? Colors.red : Colors.grey[700],
+            ),
+          ),
+          onPressed: () {
+            if (authProvider.user == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Vui lòng đăng nhập để sử dụng chức năng này'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            } else {
+              favoriteProvider.toggleFavorite(
+                authProvider.user!.uid,
+                widget.food.id,
+              );
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isFavorite
+                        ? 'Đã xóa khỏi yêu thích'
+                        : 'Đã thêm vào yêu thích',
+                  ),
+                  duration: Duration(seconds: 1),
+                ),
+              );
+            }
+          },
+        ),
+      ],
     );
   }
 
@@ -98,7 +146,7 @@ class FoodDetailScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            food.name,
+            widget.food.name,
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
@@ -118,7 +166,7 @@ class FoodDetailScreen extends StatelessWidget {
                     Icon(Icons.star, size: 18, color: Colors.red[700]),
                     SizedBox(width: 4),
                     Text(
-                      '${food.rating}',
+                      '${widget.food.rating}',
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -126,7 +174,7 @@ class FoodDetailScreen extends StatelessWidget {
               ),
               SizedBox(width: 12),
               Text(
-                '(${food.reviews.toStringAsFixed(0)} đánh giá)',
+                '(${widget.food.reviews.toStringAsFixed(0)} đánh giá)',
                 style: TextStyle(color: Colors.grey),
               ),
             ],
@@ -145,7 +193,7 @@ class FoodDetailScreen extends StatelessWidget {
             child: _buildInfoCard(
               icon: Icons.access_time,
               title: 'Thời điểm',
-              value: food.bestTime,
+              value: widget.food.bestTime,
               color: Colors.orange,
             ),
           ),
@@ -154,7 +202,7 @@ class FoodDetailScreen extends StatelessWidget {
             child: _buildInfoCard(
               icon: Icons.attach_money,
               title: 'Giá tiền',
-              value: food.priceRange,
+              value: widget.food.priceRange,
               color: Colors.green,
             ),
           ),
@@ -225,7 +273,7 @@ class FoodDetailScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              food.description,
+              widget.food.description,
               style: TextStyle(
                 fontSize: 15,
                 height: 1.6,
@@ -261,7 +309,7 @@ class FoodDetailScreen extends StatelessWidget {
           Wrap(
             spacing: 12,
             runSpacing: 12,
-            children: food.taste.map((taste) {
+            children: widget.food.taste.map((taste) {
               return Container(
                 padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: BoxDecoration(
@@ -315,7 +363,7 @@ class FoodDetailScreen extends StatelessWidget {
               mainAxisSpacing: 10,
               childAspectRatio: 2.5,
             ),
-            itemCount: food.ingredients.length,
+            itemCount: widget.food.ingredients.length,
             itemBuilder: (context, index) {
               return Container(
                 padding: EdgeInsets.all(8),
@@ -326,7 +374,7 @@ class FoodDetailScreen extends StatelessWidget {
                 ),
                 child: Center(
                   child: Text(
-                    food.ingredients[index],
+                    widget.food.ingredients[index],
                     style: TextStyle(fontSize: 12),
                     textAlign: TextAlign.center,
                   ),
@@ -371,7 +419,7 @@ class FoodDetailScreen extends StatelessWidget {
             ),
             SizedBox(height: 12),
             Text(
-              food.tips,
+              widget.food.tips,
               style: TextStyle(
                 fontSize: 15,
                 height: 1.5,
@@ -395,7 +443,7 @@ class FoodDetailScreen extends StatelessWidget {
               Icon(Icons.location_on, color: Colors.red),
               SizedBox(width: 8),
               Text(
-                'Địa điểm thưởng thức (${food.bestPlaces.length})',
+                'Địa điểm thưởng thức (${widget.food.bestPlaces.length})',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -404,7 +452,7 @@ class FoodDetailScreen extends StatelessWidget {
             ],
           ),
           SizedBox(height: 12),
-          ...food.bestPlaces.map((place) {
+          ...widget.food.bestPlaces.map((place) {
             return Container(
               margin: EdgeInsets.only(bottom: 12),
               padding: EdgeInsets.all(16),

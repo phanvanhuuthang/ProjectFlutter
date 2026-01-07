@@ -44,7 +44,8 @@ class _LoginScreenState extends State<LoginScreen> {
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.'),
+              content:
+                  Text('Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.'),
               backgroundColor: Colors.red,
             ),
           );
@@ -90,24 +91,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     // Logo
-                    Container(
-                      padding: EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black26,
-                            blurRadius: 10,
-                            offset: Offset(0, 5),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.location_city,
-                        size: 60,
-                        color: Color(0xFF6A5ACD),
-                      ),
+                    Icon(
+                      Icons.location_city,
+                      size: 80,
+                      color: Colors.white,
                     ),
                     SizedBox(height: 24),
 
@@ -151,7 +138,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         decoration: InputDecoration(
                           labelText: 'Email',
                           labelStyle: TextStyle(color: Colors.black54),
-                          prefixIcon: Icon(Icons.email_outlined, color: Colors.black54),
+                          prefixIcon:
+                              Icon(Icons.email_outlined, color: Colors.black54),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide.none,
@@ -184,7 +172,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         decoration: InputDecoration(
                           labelText: 'Mật khẩu',
                           labelStyle: TextStyle(color: Colors.black54),
-                          prefixIcon: Icon(Icons.lock_outline, color: Colors.black54),
+                          prefixIcon:
+                              Icon(Icons.lock_outline, color: Colors.black54),
                           suffixIcon: IconButton(
                             icon: Icon(
                               _obscurePassword

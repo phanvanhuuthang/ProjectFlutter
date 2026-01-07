@@ -4,6 +4,8 @@ import '../../providers/auth_provider.dart';
 import '../../providers/booking_provider.dart';
 import '../../providers/favorite_provider.dart';
 import '../../utils/constants.dart';
+import '../bookings/my_bookings_screen.dart';
+import '../favorites/favorites_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -217,7 +219,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildStatsCard() {
     return Consumer2<BookingProvider, FavoriteProvider>(
       builder: (context, bookingProvider, favoriteProvider, child) {
-        final totalBookings = bookingProvider.bookings.length + bookingProvider.rentals.length;
+        final totalBookings =
+            bookingProvider.bookings.length + bookingProvider.rentals.length;
         final favoriteCount = favoriteProvider.favoriteCount;
         // Calculate points based on completed bookings
         final completedBookings = bookingProvider.bookings
@@ -251,6 +254,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 label: 'Đặt phòng',
                 value: '$totalBookings',
                 color: Colors.blue,
+                onTap: () => _showBookingHistory(),
               ),
               _buildDivider(),
               _buildStatItem(
@@ -258,6 +262,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 label: 'Yêu thích',
                 value: '$favoriteCount',
                 color: Colors.red,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => FavoritesScreen()),
+                  );
+                },
               ),
               _buildDivider(),
               _buildStatItem(
@@ -265,6 +275,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 label: 'Điểm',
                 value: '$points',
                 color: Colors.amber,
+                onTap: () {
+                  // Navigate to points/rewards
+                },
               ),
             ],
           ),
@@ -278,34 +291,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String label,
     required String value,
     required Color color,
+    VoidCallback? onTap,
   }) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: color, size: 24),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 24),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[600],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey[600],
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -320,9 +341,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildMenuSection() {
     return Consumer2<BookingProvider, FavoriteProvider>(
       builder: (context, bookingProvider, favoriteProvider, child) {
-        final totalBookings = bookingProvider.bookings.length + bookingProvider.rentals.length;
+        final totalBookings = bookingProvider.bookings.length;
         final favoriteCount = favoriteProvider.favoriteCount;
-        
+
         return Column(
           children: [
             _buildMenuGroup(
@@ -359,10 +380,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               title: 'Hoạt động',
               items: [
                 _buildMenuItem(
-                  icon: Icons.history,
-                  title: 'Lịch sử đặt phòng',
-                  subtitle: 'Xem các đặt phòng của bạn',
-                  trailing: totalBookings > 0 ? _buildBadge('$totalBookings') : null,
+                  icon: Icons.hotel_outlined,
+                  title: 'Đơn đặt phòng của tôi',
+                  subtitle: 'Xem đơn đặt phòng của bạn',
+                  trailing:
+                      totalBookings > 0 ? _buildBadge('$totalBookings') : null,
                   onTap: () {
                     _showBookingHistory();
                   },
@@ -371,98 +393,103 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   icon: Icons.favorite_outline,
                   title: 'Yêu thích',
                   subtitle: 'Danh sách yêu thích của bạn',
-                  trailing: favoriteCount > 0 ? _buildBadge('$favoriteCount') : null,
+                  trailing:
+                      favoriteCount > 0 ? _buildBadge('$favoriteCount') : null,
                   onTap: () {
-                // Navigate to favorites
-              },
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => FavoritesScreen()),
+                    );
+                  },
+                ),
+                _buildMenuItem(
+                  icon: Icons.rate_review_outlined,
+                  title: 'Đánh giá của tôi',
+                  subtitle: 'Các đánh giá bạn đã viết',
+                  onTap: () {
+                    // Navigate to reviews
+                  },
+                ),
+              ],
             ),
-            _buildMenuItem(
-              icon: Icons.rate_review_outlined,
-              title: 'Đánh giá của tôi',
-              subtitle: 'Các đánh giá bạn đã viết',
-              onTap: () {
-                // Navigate to reviews
-              },
+            const SizedBox(height: 16),
+            _buildMenuGroup(
+              title: 'Cài đặt',
+              items: [
+                _buildMenuItem(
+                  icon: Icons.notifications_outlined,
+                  title: 'Thông báo',
+                  subtitle: 'Quản lý thông báo',
+                  trailing: Switch(
+                    value: true,
+                    onChanged: (value) {},
+                    activeColor: AppColors.primaryColor,
+                  ),
+                  onTap: null,
+                ),
+                _buildMenuItem(
+                  icon: Icons.language,
+                  title: 'Ngôn ngữ',
+                  subtitle: 'Tiếng Việt',
+                  onTap: () {
+                    // Change language
+                  },
+                ),
+                _buildMenuItem(
+                  icon: Icons.dark_mode_outlined,
+                  title: 'Chế độ tối',
+                  subtitle: 'Bật/tắt chế độ tối',
+                  trailing: Switch(
+                    value: false,
+                    onChanged: (value) {},
+                    activeColor: AppColors.primaryColor,
+                  ),
+                  onTap: null,
+                ),
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _buildMenuGroup(
-          title: 'Cài đặt',
-          items: [
-            _buildMenuItem(
-              icon: Icons.notifications_outlined,
-              title: 'Thông báo',
-              subtitle: 'Quản lý thông báo',
-              trailing: Switch(
-                value: true,
-                onChanged: (value) {},
-                activeColor: AppColors.primaryColor,
-              ),
-              onTap: null,
+            const SizedBox(height: 16),
+            _buildMenuGroup(
+              title: 'Hỗ trợ',
+              items: [
+                _buildMenuItem(
+                  icon: Icons.help_outline,
+                  title: 'Trợ giúp',
+                  subtitle: 'Câu hỏi thường gặp',
+                  onTap: () {
+                    // Navigate to help
+                  },
+                ),
+                _buildMenuItem(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Chính sách bảo mật',
+                  subtitle: 'Đọc chính sách của chúng tôi',
+                  onTap: () {
+                    // Navigate to privacy policy
+                  },
+                ),
+                _buildMenuItem(
+                  icon: Icons.description_outlined,
+                  title: 'Điều khoản sử dụng',
+                  subtitle: 'Các điều khoản và điều kiện',
+                  onTap: () {
+                    // Navigate to terms
+                  },
+                ),
+                _buildMenuItem(
+                  icon: Icons.info_outline,
+                  title: 'Về chúng tôi',
+                  subtitle: 'Phiên bản 1.0.0',
+                  onTap: () {
+                    _showAboutDialog();
+                  },
+                ),
+              ],
             ),
-            _buildMenuItem(
-              icon: Icons.language,
-              title: 'Ngôn ngữ',
-              subtitle: 'Tiếng Việt',
-              onTap: () {
-                // Change language
-              },
-            ),
-            _buildMenuItem(
-              icon: Icons.dark_mode_outlined,
-              title: 'Chế độ tối',
-              subtitle: 'Bật/tắt chế độ tối',
-              trailing: Switch(
-                value: false,
-                onChanged: (value) {},
-                activeColor: AppColors.primaryColor,
-              ),
-              onTap: null,
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _buildMenuGroup(
-          title: 'Hỗ trợ',
-          items: [
-            _buildMenuItem(
-              icon: Icons.help_outline,
-              title: 'Trợ giúp',
-              subtitle: 'Câu hỏi thường gặp',
-              onTap: () {
-                // Navigate to help
-              },
-            ),
-            _buildMenuItem(
-              icon: Icons.privacy_tip_outlined,
-              title: 'Chính sách bảo mật',
-              subtitle: 'Đọc chính sách của chúng tôi',
-              onTap: () {
-                // Navigate to privacy policy
-              },
-            ),
-            _buildMenuItem(
-              icon: Icons.description_outlined,
-              title: 'Điều khoản sử dụng',
-              subtitle: 'Các điều khoản và điều kiện',
-              onTap: () {
-                // Navigate to terms
-              },
-            ),
-            _buildMenuItem(
-              icon: Icons.info_outline,
-              title: 'Về chúng tôi',
-              subtitle: 'Phiên bản 1.0.0',
-              onTap: () {
-                _showAboutDialog();
-              },
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _buildLogoutButton(),
-        const SizedBox(height: 40),
+            const SizedBox(height: 16),
+            _buildLogoutButton(),
+            const SizedBox(height: 40),
           ],
         );
       },
@@ -671,11 +698,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text('Hủy'),
           ),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              context.read<AuthProvider>().signOut();
+            onPressed: () async {
+              Navigator.pop(context); // Close dialog
+
+              // Sign out
+              await context.read<AuthProvider>().signOut();
               context.read<FavoriteProvider>().clearFavorites();
-              // Navigate to login screen
+
+              // Navigate to login screen and remove all previous routes
+              if (mounted) {
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  '/login',
+                  (route) => false,
+                );
+              }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
@@ -688,141 +724,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showBookingHistory() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        builder: (context, scrollController) {
-          return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  margin: const EdgeInsets.symmetric(vertical: 12),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text(
-                    'Lịch sử đặt phòng',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Consumer<BookingProvider>(
-                    builder: (context, provider, child) {
-                      final allBookings = [...provider.bookings];
-                      
-                      if (allBookings.isEmpty) {
-                        return Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.history,
-                                size: 64,
-                                color: Colors.grey[400],
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'Chưa có đơn đặt phòng nào',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.grey[600],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-                      
-                      return ListView.builder(
-                        controller: scrollController,
-                        padding: const EdgeInsets.all(16),
-                        itemCount: allBookings.length,
-                        itemBuilder: (context, index) {
-                          final booking = allBookings[index];
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            child: ListTile(
-                              leading: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.network(
-                                  booking.hotel.imageUrl,
-                                  width: 60,
-                                  height: 60,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    width: 60,
-                                    height: 60,
-                                    color: Colors.grey[200],
-                                    child: const Icon(Icons.hotel),
-                                  ),
-                                ),
-                              ),
-                              title: Text(
-                                booking.hotel.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                              subtitle: Text(
-                                '${booking.checkIn.day}/${booking.checkIn.month}/${booking.checkIn.year} - ${booking.checkOut.day}/${booking.checkOut.month}/${booking.checkOut.year}',
-                              ),
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: booking.status == 'confirmed'
-                                      ? Colors.green.withOpacity(0.1)
-                                      : booking.status == 'cancelled'
-                                          ? Colors.red.withOpacity(0.1)
-                                          : Colors.blue.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  booking.status == 'confirmed'
-                                      ? 'Đã xác nhận'
-                                      : booking.status == 'cancelled'
-                                          ? 'Đã hủy'
-                                          : 'Hoàn thành',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: booking.status == 'confirmed'
-                                        ? Colors.green
-                                        : booking.status == 'cancelled'
-                                            ? Colors.red
-                                            : Colors.blue,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => MyBookingsScreen()),
     );
   }
 }

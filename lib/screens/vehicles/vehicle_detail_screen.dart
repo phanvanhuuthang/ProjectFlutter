@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../models/vehicle_model.dart';
 import '../../utils/constants.dart';
+import '../../providers/favorite_provider.dart';
+import '../../providers/auth_provider.dart';
 
 class VehicleDetailScreen extends StatefulWidget {
   final VehicleModel vehicle;
@@ -18,10 +21,6 @@ class VehicleDetailScreen extends StatefulWidget {
 class _VehicleDetailScreenState extends State<VehicleDetailScreen>
     with SingleTickerProviderStateMixin {
   int _currentImageIndex = 0;
-  bool _isFavorite = false;
-  DateTime? _startDate;
-  DateTime? _endDate;
-  int _rentalDays = 1;
   late TabController _tabController;
 
   @override
@@ -34,10 +33,6 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
   void dispose() {
     _tabController.dispose();
     super.dispose();
-  }
-
-  double get _totalPrice {
-    return widget.vehicle.pricePerDay * _rentalDays;
   }
 
   @override
@@ -104,7 +99,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
                 );
               },
             ),
-            
+
             // Image indicator
             if (images.length > 1)
               Positioned(
@@ -130,7 +125,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
                   ),
                 ),
               ),
-            
+
             // Gradient overlay
             Container(
               decoration: BoxDecoration(
@@ -150,33 +145,53 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
         ),
       ),
       actions: [
-        Container(
-          margin: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.3),
-            shape: BoxShape.circle,
-          ),
-          child: IconButton(
-            icon: Icon(
-              _isFavorite ? Icons.favorite : Icons.favorite_border,
-              color: _isFavorite ? Colors.red : Colors.white,
-            ),
-            onPressed: () {
-              setState(() {
-                _isFavorite = !_isFavorite;
-              });
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    _isFavorite
-                        ? 'Đã thêm vào yêu thích'
-                        : 'Đã xóa khỏi yêu thích',
-                  ),
-                  duration: const Duration(seconds: 1),
+        Builder(
+          builder: (context) {
+            final favoriteProvider = Provider.of<FavoriteProvider>(context);
+            final authProvider =
+                Provider.of<AuthProvider>(context, listen: false);
+            final isFavorite = favoriteProvider.isFavorite(widget.vehicle.id);
+
+            return Container(
+              margin: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.3),
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                icon: Icon(
+                  isFavorite ? Icons.favorite : Icons.favorite_border,
+                  color: isFavorite ? Colors.red : Colors.white,
                 ),
-              );
-            },
-          ),
+                onPressed: () {
+                  if (authProvider.user != null) {
+                    favoriteProvider.toggleFavorite(
+                      authProvider.user!.uid,
+                      widget.vehicle.id,
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isFavorite
+                              ? 'Đã xóa khỏi yêu thích'
+                              : 'Đã thêm vào yêu thích',
+                        ),
+                        duration: const Duration(seconds: 1),
+                      ),
+                    );
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content:
+                            Text('Vui lòng đăng nhập để sử dụng chức năng này'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+              ),
+            );
+          },
         ),
         Container(
           margin: const EdgeInsets.all(8),
@@ -204,7 +219,8 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
@@ -236,16 +252,16 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: widget.vehicle.isAvailable
                       ? Colors.green.withOpacity(0.1)
                       : Colors.red.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: widget.vehicle.isAvailable
-                        ? Colors.green
-                        : Colors.red,
+                    color:
+                        widget.vehicle.isAvailable ? Colors.green : Colors.red,
                   ),
                 ),
                 child: Row(
@@ -277,7 +293,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
             ],
           ),
           const SizedBox(height: 12),
-          
+
           // Vehicle name
           Text(
             widget.vehicle.name,
@@ -293,7 +309,8 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: Colors.amber.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
@@ -342,425 +359,124 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
         ],
       ),
       child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Row(
           children: [
-            // Rental days selector
-            if (_startDate != null && _endDate != null)
-              Container(
-                padding: const EdgeInsets.all(12),
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Tổng số ngày thuê',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                          ),
-                        ),
-                        Text(
-                          '$_rentalDays ngày',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Text(
-                          'Tổng tiền',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                          ),
-                        ),
-                        Text(
-                          '${NumberFormat('#,###').format(_totalPrice)}đ',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Giá thuê',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      Text(
-                        '${NumberFormat('#,###').format(widget.vehicle.pricePerDay)}đ/ngày',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: ElevatedButton(
-                    onPressed: widget.vehicle.isAvailable
-                        ? () {
-                            _showRentalDialog();
-                          }
-                        : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      disabledBackgroundColor: Colors.grey,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Icon(Icons.car_rental),
-                        SizedBox(width: 8),
-                        Text(
-                          'Thuê xe',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showRentalDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            title: const Text('Đặt thuê xe'),
-            content: SingleChildScrollView(
+            Expanded(
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Vehicle info
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            widget.vehicle.imageUrl,
-                            width: 60,
-                            height: 60,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                width: 60,
-                                height: 60,
-                                color: Colors.grey[300],
-                                child: const Icon(Icons.directions_car),
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.vehicle.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                '${NumberFormat('#,###').format(widget.vehicle.pricePerDay)}đ/ngày',
-                                style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                  const Text(
+                    'Giá thuê',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  
-                  // Start date
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.calendar_today,
-                        color: AppColors.primaryColor,
-                      ),
+                  Text(
+                    '${NumberFormat('#,###').format(widget.vehicle.pricePerDay)}đ/ngày',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryColor,
                     ),
-                    title: const Text(
-                      'Ngày bắt đầu',
-                      style: TextStyle(fontSize: 14),
-                    ),
-                    subtitle: Text(
-                      _startDate != null
-                          ? DateFormat('dd/MM/yyyy').format(_startDate!)
-                          : 'Chọn ngày bắt đầu',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: _startDate != null ? Colors.black : Colors.grey,
-                      ),
-                    ),
-                    onTap: () async {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: DateTime.now(),
-                        firstDate: DateTime.now(),
-                        lastDate: DateTime.now().add(const Duration(days: 365)),
-                      );
-                      if (date != null) {
-                        setState(() {
-                          _startDate = date;
-                          if (_endDate != null && _startDate != null) {
-                            _rentalDays = _endDate!.difference(_startDate!).inDays + 1;
-                          }
-                        });
-                      }
-                    },
                   ),
-                  
-                  const Divider(),
-                  
-                  // End date
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.calendar_today,
-                        color: AppColors.primaryColor,
-                      ),
-                    ),
-                    title: const Text(
-                      'Ngày kết thúc',
-                      style: TextStyle(fontSize: 14),
-                    ),
-                    subtitle: Text(
-                      _endDate != null
-                          ? DateFormat('dd/MM/yyyy').format(_endDate!)
-                          : 'Chọn ngày kết thúc',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: _endDate != null ? Colors.black : Colors.grey,
-                      ),
-                    ),
-                    onTap: () async {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: _startDate ?? DateTime.now(),
-                        firstDate: _startDate ?? DateTime.now(),
-                        lastDate: DateTime.now().add(const Duration(days: 365)),
-                      );
-                      if (date != null) {
-                        setState(() {
-                          _endDate = date;
-                          if (_endDate != null && _startDate != null) {
-                            _rentalDays = _endDate!.difference(_startDate!).inDays + 1;
-                          }
-                        });
-                      }
-                    },
-                  ),
-                  
-                  if (_startDate != null && _endDate != null) ...[
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text('Số ngày thuê:'),
-                              Text(
-                                '$_rentalDays ngày',
-                                style: const TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                          const Divider(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text('Giá thuê:'),
-                              Text(
-                                '${NumberFormat('#,###').format(_totalPrice)}đ',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                  color: AppColors.primaryColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (widget.vehicle.deposit > 0) ...[
-                            const Divider(height: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('Đặt cọc:'),
-                                Text(
-                                  '${NumberFormat('#,###').format(widget.vehicle.deposit)}đ',
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Hủy'),
-              ),
-              ElevatedButton(
-                onPressed: (_startDate != null && _endDate != null)
-                    ? () {
-                        Navigator.pop(context);
-                        _processRental();
-                      }
-                    : null,
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  // Show contact info
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('Liên hệ thuê xe'),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Chủ xe: ${widget.vehicle.ownerName}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: Colors.green.shade200,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.phone,
+                                  color: Colors.green,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  widget.vehicle.ownerPhone.isNotEmpty
+                                      ? widget.vehicle.ownerPhone
+                                      : '0234567890',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.green,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Vui lòng liên hệ trực tiếp để đặt thuê xe',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Đóng'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.phone),
+                label: const Text(
+                  'Liên hệ',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryColor,
-                ),
-                child: const Text('Xác nhận'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  void _processRental() {
-    setState(() {});
-    
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(),
-      ),
-    );
-
-    // Simulate processing
-    Future.delayed(const Duration(seconds: 2), () {
-      Navigator.pop(context);
-      
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Row(
-            children: const [
-              Icon(Icons.check_circle, color: Colors.green, size: 32),
-              SizedBox(width: 12),
-              Text('Thành công!'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Đặt thuê xe thành công!'),
-              const SizedBox(height: 8),
-              Text(
-                'Thông tin đặt xe đã được gửi đến email của bạn.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
+                  backgroundColor: Colors.green,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
-            ],
-          ),
-          actions: [
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryColor,
-              ),
-              child: const Text('Đóng'),
             ),
           ],
         ),
-      );
-    });
+      ),
+    );
   }
 
   IconData _getTypeIcon(String type) {
@@ -953,7 +669,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
             ),
           ),
           const SizedBox(height: 16),
-          
+
           Row(
             children: [
               Expanded(
@@ -978,7 +694,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
             ],
           ),
           const SizedBox(height: 12),
-          
+
           Row(
             children: [
               Expanded(
@@ -1087,25 +803,35 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
           ),
           const SizedBox(height: 24),
 
-          // Location
+          // Rental Price
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.green[50],
+              gradient: LinearGradient(
+                colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.green[200]!),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0xFF4F46E5).withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.green[100],
+                    color: Colors.white.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
-                    Icons.location_on,
-                    color: Colors.green,
+                    Icons.attach_money,
+                    color: Colors.white,
                     size: 28,
                   ),
                 ),
@@ -1115,29 +841,24 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Vị trí xe',
+                        'Giá thuê / ngày',
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.grey,
+                          color: Colors.white70,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        widget.vehicle.location,
+                        '${NumberFormat('#,###').format(widget.vehicle.pricePerDay)} đ',
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
                         ),
                       ),
                     ],
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.map, color: Colors.green),
-                  onPressed: () {
-                    // Open map
-                  },
                 ),
               ],
             ),
@@ -1243,7 +964,8 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen>
             name: 'Trần Thị B',
             rating: 4,
             date: '5 ngày trước',
-            comment: 'Xe sạch sẽ, giá hợp lý. Chỉ có điều giao xe hơi chậm một chút.',
+            comment:
+                'Xe sạch sẽ, giá hợp lý. Chỉ có điều giao xe hơi chậm một chút.',
           ),
           const SizedBox(height: 16),
           _buildReviewItem(

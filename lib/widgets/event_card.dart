@@ -25,6 +25,34 @@ class EventCard extends StatelessWidget {
     return event.endDate.isBefore(DateTime.now());
   }
 
+  String _formatPrice(String price) {
+    // Nếu giá miễn phí thì return nguyên
+    if (price.toLowerCase().contains('miễn phí')) {
+      return price;
+    }
+
+    // Tách giá theo dấu -
+    final parts = price.split('-');
+    List<String> formattedParts = [];
+
+    for (var part in parts) {
+      // Xóa các ký tự không phải số
+      String numericPrice = part.trim().replaceAll(RegExp(r'[^0-9]'), '');
+
+      if (numericPrice.isEmpty) {
+        formattedParts.add(part.trim());
+      } else {
+        // Parse sang số
+        int priceValue = int.tryParse(numericPrice) ?? 0;
+        // Format với dấu phẩy ngăn cách hàng nghìn
+        final formatter = NumberFormat('#,###', 'vi_VN');
+        formattedParts.add('${formatter.format(priceValue)}đ');
+      }
+    }
+
+    return formattedParts.join(' - ');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -76,148 +104,9 @@ class EventCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                
-                // Status Badge
-                if (_isOngoing())
-                  Positioned(
-                    top: 12,
-                    right: 12,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.green,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black26,
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.circle, color: Colors.white, size: 8),
-                          SizedBox(width: 4),
-                          Text(
-                            'ĐANG DIỄN RA',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else if (_isUpcoming())
-                  Positioned(
-                    top: 12,
-                    right: 12,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Color(0xFF6A5ACD),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black26,
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        'SẮP DIỄN RA',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  )
-                else if (_isPast())
-                  Positioned(
-                    top: 12,
-                    right: 12,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.grey,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black26,
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        'ĐÃ KẾT THÚC',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                
-                // Date Badge
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: Container(
-                    padding: EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black26,
-                          blurRadius: 8,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          DateFormat('dd').format(event.startDate),
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF6A5ACD),
-                          ),
-                        ),
-                        Text(
-                          DateFormat('MMM').format(event.startDate).toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey[700],
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             ),
-            
+
             // Info Section
             Padding(
               padding: EdgeInsets.all(16),
@@ -236,7 +125,7 @@ class EventCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 10),
-                  
+
                   // Time
                   Row(
                     children: [
@@ -260,7 +149,7 @@ class EventCard extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: 6),
-                  
+
                   // Location
                   Row(
                     children: [
@@ -284,7 +173,7 @@ class EventCard extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: 12),
-                  
+
                   // Description
                   Text(
                     event.description,
@@ -297,55 +186,47 @@ class EventCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 12),
-                  
-                  // Price and Category
+
+                  // Rating and Price
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // Ticket Price
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      // Rating
+                      Row(
                         children: [
+                          Icon(Icons.star, color: Colors.amber, size: 18),
+                          SizedBox(width: 4),
                           Text(
-                            'Giá vé',
+                            '${event.rating.toStringAsFixed(1)} (${event.reviews})',
                             style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 12,
-                            ),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            event.isFree || event.ticketPrice == 0
-                                ? 'Miễn phí'
-                                : '${NumberFormat('#,###').format(event.ticketPrice)}đ',
-                            style: TextStyle(
-                              color: Color(0xFF6A5ACD),
-                              fontSize: 18,
                               fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: Colors.black87,
                             ),
                           ),
                         ],
                       ),
-                      
-                      // Category
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Color(0xFFE8E4F3),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          event.category,
-                          style: TextStyle(
-                            color: Color(0xFF6A5ACD),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+
+                      // Price
+                      if (event.price.isNotEmpty)
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.orange,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            _formatPrice(event.price),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ],

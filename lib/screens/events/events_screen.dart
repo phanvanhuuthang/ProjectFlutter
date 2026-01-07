@@ -4,7 +4,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import '../../providers/event_provider.dart';
 import '../../models/event_model.dart';
+import '../../services/search_filter_service.dart';
 import '../../utils/constants.dart';
+import '../../widgets/event_card.dart';
 import 'event_detail_screen.dart';
 
 class EventsScreen extends StatefulWidget {
@@ -13,8 +15,16 @@ class EventsScreen extends StatefulWidget {
 }
 
 class _EventsScreenState extends State<EventsScreen> {
+  final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'Tất cả';
   String _searchQuery = '';
+  String _sortBy = 'date';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,11 +46,30 @@ class _EventsScreenState extends State<EventsScreen> {
     return Padding(
       padding: EdgeInsets.all(16),
       child: TextField(
+        controller: _searchController,
         decoration: InputDecoration(
           hintText: 'Tìm kiếm sự kiện...',
-          prefixIcon: Icon(Icons.search),
+          prefixIcon: Icon(Icons.search, color: Colors.pink),
+          suffixIcon: _searchQuery.isNotEmpty
+              ? IconButton(
+                  icon: Icon(Icons.clear),
+                  onPressed: () {
+                    setState(() {
+                      _searchController.clear();
+                      _searchQuery = '';
+                    });
+                  },
+                )
+              : null,
+          filled: true,
+          fillColor: Colors.grey[100],
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.pink, width: 2),
           ),
         ),
         onChanged: (value) {
@@ -62,7 +91,7 @@ class _EventsScreenState extends State<EventsScreen> {
         itemBuilder: (context, index) {
           final category = AppConstants.eventCategories[index];
           final isSelected = _selectedCategory == category;
-          
+
           return GestureDetector(
             onTap: () => setState(() => _selectedCategory = category),
             child: Container(
@@ -71,7 +100,10 @@ class _EventsScreenState extends State<EventsScreen> {
               decoration: BoxDecoration(
                 gradient: isSelected
                     ? LinearGradient(
-                        colors: [Colors.pink, Colors.purple],
+                        colors: [
+                          Theme.of(context).primaryColor,
+                          Theme.of(context).colorScheme.secondary,
+                        ],
                       )
                     : null,
                 color: isSelected ? null : Colors.white,
@@ -85,7 +117,8 @@ class _EventsScreenState extends State<EventsScreen> {
                   category,
                   style: TextStyle(
                     color: isSelected ? Colors.white : Colors.black87,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    fontWeight:
+                        isSelected ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),
               ),
@@ -103,17 +136,70 @@ class _EventsScreenState extends State<EventsScreen> {
           return Center(child: CircularProgressIndicator());
         }
 
-        List<Event> events = provider.searchEvents(_searchQuery);
-        events = provider.getEventsByCategory(_selectedCategory);
+        if (provider.error.isNotEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.error_outline, size: 60, color: Colors.red),
+                SizedBox(height: 16),
+                Text('Lỗi tải dữ liệu',
+                    style:
+                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text(provider.error, textAlign: TextAlign.center),
+                SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: () => provider.fetchEvents(),
+                  icon: Icon(Icons.refresh),
+                  label: Text('Thử lại'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        // Apply search
+        var events = SearchFilterService.searchEvents(
+          provider.events,
+          _searchQuery,
+        );
+
+        // Apply category filter
+        events = SearchFilterService.filterEventsByCategory(
+          events,
+          _selectedCategory,
+        );
+
+        // Apply sorting
+        if (_sortBy == 'date') {
+          events = SearchFilterService.sortEventsByDate(events, true);
+        } else if (_sortBy == 'rating') {
+          events = SearchFilterService.sortEventsByRating(events);
+        }
 
         if (events.isEmpty) {
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.event_busy, size: 60, color: Colors.grey),
+                Icon(Icons.event_busy, size: 80, color: Colors.grey[400]),
                 SizedBox(height: 16),
-                Text('Không tìm thấy sự kiện'),
+                Text(
+                  'Không tìm thấy sự kiện',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                if (_searchQuery.isNotEmpty) ...[
+                  SizedBox(height: 8),
+                  Text(
+                    'Thử tìm kiếm với từ khóa khác',
+                    style: TextStyle(color: Colors.grey[500]),
+                  ),
+                ],
               ],
             ),
           );
@@ -123,7 +209,18 @@ class _EventsScreenState extends State<EventsScreen> {
           padding: EdgeInsets.all(16),
           itemCount: events.length,
           itemBuilder: (context, index) {
-            return _buildEventCard(events[index]);
+            final event = events[index];
+            return EventCard(
+              event: event,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => EventDetailScreen(event: event),
+                  ),
+                );
+              },
+            );
           },
         );
       },
@@ -166,38 +263,19 @@ class _EventsScreenState extends State<EventsScreen> {
                   ),
                 ),
                 Positioned(
-                  top: 12,
-                  left: 12,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.pink,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      event.category,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
                   bottom: 12,
                   right: 12,
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Colors.orange,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      event.price,
+                      _formatPrice(event.price),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: Colors.pink,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -216,6 +294,21 @@ class _EventsScreenState extends State<EventsScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.location_on, size: 14, color: Colors.grey),
+                      SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          event.location.isNotEmpty ? event.location : 'Huế',
+                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                   SizedBox(height: 8),
                   Text(
                     event.description,
@@ -226,24 +319,12 @@ class _EventsScreenState extends State<EventsScreen> {
                   SizedBox(height: 12),
                   Row(
                     children: [
-                      Icon(Icons.calendar_today, size: 16, color: Colors.pink),
+                      Icon(Icons.calendar_today,
+                          size: 16, color: Theme.of(context).primaryColor),
                       SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           DateFormat('dd/MM/yyyy').format(event.startDate),
-                          style: TextStyle(fontSize: 13),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(Icons.location_on, size: 16, color: Colors.pink),
-                      SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          event.location,
                           style: TextStyle(fontSize: 13),
                         ),
                       ),
@@ -277,5 +358,19 @@ class _EventsScreenState extends State<EventsScreen> {
         ),
       ),
     );
+  }
+
+  String _formatPrice(String price) {
+    // Xóa các ký tự không phải số
+    String numericPrice = price.replaceAll(RegExp(r'[^0-9]'), '');
+
+    if (numericPrice.isEmpty) return price;
+
+    // Parse sang số
+    int priceValue = int.tryParse(numericPrice) ?? 0;
+
+    // Format với dấu phẩy ngăn cách hàng nghìn
+    final formatter = NumberFormat('#,###', 'vi_VN');
+    return '${formatter.format(priceValue)}đ';
   }
 }

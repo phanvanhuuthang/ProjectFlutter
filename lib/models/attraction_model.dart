@@ -47,26 +47,35 @@ class Attraction {
 
   factory Attraction.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+
+    // Helper function to safely convert to String
+    String _toString(dynamic value) {
+      if (value == null) return '';
+      if (value is String) return value;
+      if (value is List) return value.isEmpty ? '' : value[0].toString();
+      return value.toString();
+    }
+
     return Attraction(
       id: doc.id,
-      name: data['name'] ?? '',
-      category: data['category'] ?? '',
-      description: data['description'] ?? '',
-      imageUrl: data['imageUrl'] ?? '',
+      name: _toString(data['name']),
+      category: _toString(data['category']),
+      description: _toString(data['description']),
+      imageUrl: _toString(data['imageUrl']),
       imageUrls: List<String>.from(data['imageUrls'] ?? []),
       rating: (data['rating'] ?? 0).toDouble(),
       reviews: data['reviews'] ?? 0,
       price: (data['price'] ?? 0).toDouble(),
       entryFee: (data['entryFee'] ?? data['price'] ?? 0).toDouble(),
-      openTime: data['openTime'] ?? '',
-      openingHours: data['openingHours'] ?? data['openTime'] ?? '',
-      duration: data['duration'] ?? '',
-      bestTime: data['bestTime'] ?? '',
+      openTime: _toString(data['openTime']),
+      openingHours: _toString(data['openingHours'] ?? data['openTime']),
+      duration: _toString(data['duration']),
+      bestTime: _toString(data['bestTime']),
       latitude: (data['latitude'] ?? 0).toDouble(),
       longitude: (data['longitude'] ?? 0).toDouble(),
-      address: data['address'] ?? data['location'] ?? '',
+      address: _toString(data['address'] ?? data['location']),
       highlights: List<String>.from(data['highlights'] ?? []),
-      tips: data['tips'] ?? '',
+      tips: _toString(data['tips']),
       nearbyHotels: List<String>.from(data['nearbyHotels'] ?? []),
     );
   }

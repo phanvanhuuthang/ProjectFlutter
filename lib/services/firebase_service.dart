@@ -53,6 +53,50 @@ class FirebaseService {
     }
   }
 
+  // CREATE Hotel
+  Future<String?> createHotel(Hotel hotel) async {
+    try {
+      DocumentReference docRef = await _firestore
+          .collection(AppConstants.hotelsCollection)
+          .add(hotel.toMap());
+      print('Hotel created successfully: ${docRef.id}');
+      return docRef.id;
+    } catch (e) {
+      print('Error creating hotel: $e');
+      return null;
+    }
+  }
+
+  // UPDATE Hotel
+  Future<bool> updateHotel(String hotelId, Map<String, dynamic> data) async {
+    try {
+      await _firestore
+          .collection(AppConstants.hotelsCollection)
+          .doc(hotelId)
+          .update(data);
+      print('Hotel updated successfully: $hotelId');
+      return true;
+    } catch (e) {
+      print('Error updating hotel: $e');
+      return false;
+    }
+  }
+
+  // DELETE Hotel
+  Future<bool> deleteHotel(String hotelId) async {
+    try {
+      await _firestore
+          .collection(AppConstants.hotelsCollection)
+          .doc(hotelId)
+          .delete();
+      print('Hotel deleted successfully: $hotelId');
+      return true;
+    } catch (e) {
+      print('Error deleting hotel: $e');
+      return false;
+    }
+  }
+
   // ==================== BOOKINGS ====================
   Future<String?> createBooking(Booking booking) async {
     try {
@@ -125,6 +169,51 @@ class FirebaseService {
             snapshot.docs.map((doc) => Attraction.fromFirestore(doc)).toList());
   }
 
+  // CREATE Attraction
+  Future<String?> createAttraction(Attraction attraction) async {
+    try {
+      DocumentReference docRef = await _firestore
+          .collection(AppConstants.attractionsCollection)
+          .add(attraction.toMap());
+      print('Attraction created successfully: ${docRef.id}');
+      return docRef.id;
+    } catch (e) {
+      print('Error creating attraction: $e');
+      return null;
+    }
+  }
+
+  // UPDATE Attraction
+  Future<bool> updateAttraction(
+      String attractionId, Map<String, dynamic> data) async {
+    try {
+      await _firestore
+          .collection(AppConstants.attractionsCollection)
+          .doc(attractionId)
+          .update(data);
+      print('Attraction updated successfully: $attractionId');
+      return true;
+    } catch (e) {
+      print('Error updating attraction: $e');
+      return false;
+    }
+  }
+
+  // DELETE Attraction
+  Future<bool> deleteAttraction(String attractionId) async {
+    try {
+      await _firestore
+          .collection(AppConstants.attractionsCollection)
+          .doc(attractionId)
+          .delete();
+      print('Attraction deleted successfully: $attractionId');
+      return true;
+    } catch (e) {
+      print('Error deleting attraction: $e');
+      return false;
+    }
+  }
+
   // ==================== FOODS ====================
   Future<List<Food>> getFoods() async {
     try {
@@ -157,6 +246,50 @@ class FirebaseService {
     return _firestore.collection(AppConstants.foodsCollection).snapshots().map(
         (snapshot) =>
             snapshot.docs.map((doc) => Food.fromFirestore(doc)).toList());
+  }
+
+  // CREATE Food
+  Future<String?> createFood(Food food) async {
+    try {
+      DocumentReference docRef = await _firestore
+          .collection(AppConstants.foodsCollection)
+          .add(food.toMap());
+      print('Food created successfully: ${docRef.id}');
+      return docRef.id;
+    } catch (e) {
+      print('Error creating food: $e');
+      return null;
+    }
+  }
+
+  // UPDATE Food
+  Future<bool> updateFood(String foodId, Map<String, dynamic> data) async {
+    try {
+      await _firestore
+          .collection(AppConstants.foodsCollection)
+          .doc(foodId)
+          .update(data);
+      print('Food updated successfully: $foodId');
+      return true;
+    } catch (e) {
+      print('Error updating food: $e');
+      return false;
+    }
+  }
+
+  // DELETE Food
+  Future<bool> deleteFood(String foodId) async {
+    try {
+      await _firestore
+          .collection(AppConstants.foodsCollection)
+          .doc(foodId)
+          .delete();
+      print('Food deleted successfully: $foodId');
+      return true;
+    } catch (e) {
+      print('Error deleting food: $e');
+      return false;
+    }
   }
 
   // ==================== EVENTS ====================
@@ -193,26 +326,72 @@ class FirebaseService {
             snapshot.docs.map((doc) => Event.fromFirestore(doc)).toList());
   }
 
+  // CREATE Event
+  Future<String?> createEvent(Event event) async {
+    try {
+      DocumentReference docRef = await _firestore
+          .collection(AppConstants.eventsCollection)
+          .add(event.toMap());
+      print('Event created successfully: ${docRef.id}');
+      return docRef.id;
+    } catch (e) {
+      print('Error creating event: $e');
+      return null;
+    }
+  }
+
+  // UPDATE Event
+  Future<bool> updateEvent(String eventId, Map<String, dynamic> data) async {
+    try {
+      await _firestore
+          .collection(AppConstants.eventsCollection)
+          .doc(eventId)
+          .update(data);
+      print('Event updated successfully: $eventId');
+      return true;
+    } catch (e) {
+      print('Error updating event: $e');
+      return false;
+    }
+  }
+
+  // DELETE Event
+  Future<bool> deleteEvent(String eventId) async {
+    try {
+      await _firestore
+          .collection(AppConstants.eventsCollection)
+          .doc(eventId)
+          .delete();
+      print('Event deleted successfully: $eventId');
+      return true;
+    } catch (e) {
+      print('Error deleting event: $e');
+      return false;
+    }
+  }
+
   // ==================== VEHICLES ====================
-  Future<List<Vehicle>> getVehicles() async {
+  Future<List<VehicleModel>> getVehicles() async {
     try {
       QuerySnapshot snapshot =
           await _firestore.collection(AppConstants.vehiclesCollection).get();
-      return snapshot.docs.map((doc) => Vehicle.fromFirestore(doc)).toList();
+      return snapshot.docs
+          .map((doc) => VehicleModel.fromFirestore(doc))
+          .toList();
     } catch (e) {
       print('Error getting vehicles: $e');
       return [];
     }
   }
 
-  Future<Vehicle?> getVehicleById(String vehicleId) async {
+  Future<VehicleModel?> getVehicleById(String vehicleId) async {
     try {
       DocumentSnapshot doc = await _firestore
           .collection(AppConstants.vehiclesCollection)
           .doc(vehicleId)
           .get();
       if (doc.exists) {
-        return Vehicle.fromFirestore(doc);
+        return VehicleModel.fromFirestore(doc);
       }
       return null;
     } catch (e) {
@@ -221,12 +400,58 @@ class FirebaseService {
     }
   }
 
-  Stream<List<Vehicle>> getVehiclesStream() {
+  Stream<List<VehicleModel>> getVehiclesStream() {
     return _firestore
         .collection(AppConstants.vehiclesCollection)
         .snapshots()
-        .map((snapshot) =>
-            snapshot.docs.map((doc) => Vehicle.fromFirestore(doc)).toList());
+        .map((snapshot) => snapshot.docs
+            .map((doc) => VehicleModel.fromFirestore(doc))
+            .toList());
+  }
+
+  // CREATE Vehicle
+  Future<String?> createVehicle(VehicleModel vehicle) async {
+    try {
+      DocumentReference docRef = await _firestore
+          .collection(AppConstants.vehiclesCollection)
+          .add(vehicle.toMap());
+      print('Vehicle created successfully: ${docRef.id}');
+      return docRef.id;
+    } catch (e) {
+      print('Error creating vehicle: $e');
+      return null;
+    }
+  }
+
+  // UPDATE Vehicle
+  Future<bool> updateVehicle(
+      String vehicleId, Map<String, dynamic> data) async {
+    try {
+      await _firestore
+          .collection(AppConstants.vehiclesCollection)
+          .doc(vehicleId)
+          .update(data);
+      print('Vehicle updated successfully: $vehicleId');
+      return true;
+    } catch (e) {
+      print('Error updating vehicle: $e');
+      return false;
+    }
+  }
+
+  // DELETE Vehicle
+  Future<bool> deleteVehicle(String vehicleId) async {
+    try {
+      await _firestore
+          .collection(AppConstants.vehiclesCollection)
+          .doc(vehicleId)
+          .delete();
+      print('Vehicle deleted successfully: $vehicleId');
+      return true;
+    } catch (e) {
+      print('Error deleting vehicle: $e');
+      return false;
+    }
   }
 
   // ==================== RENTALS ====================

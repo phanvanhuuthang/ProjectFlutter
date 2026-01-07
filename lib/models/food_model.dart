@@ -64,7 +64,10 @@ class Food {
     );
   }
 
-  String get restaurantName => bestPlaces.isNotEmpty ? bestPlaces.first.name : '';
+  String get restaurantName =>
+      bestPlaces.isNotEmpty ? bestPlaces.first.name : '';
+
+  String get location => bestPlaces.isNotEmpty ? bestPlaces.first.address : '';
 
   double? get price => avgPrice;
 
@@ -94,11 +97,13 @@ class BestPlace {
   final String name;
   final String address;
   final double rating;
+  final String phone;
 
   BestPlace({
     required this.name,
     required this.address,
     required this.rating,
+    this.phone = '',
   });
 
   factory BestPlace.fromMap(Map<String, dynamic> map) {
@@ -106,6 +111,7 @@ class BestPlace {
       name: map['name'] ?? '',
       address: map['address'] ?? '',
       rating: (map['rating'] ?? 0).toDouble(),
+      phone: map['phone'] ?? '',
     );
   }
 
@@ -114,6 +120,7 @@ class BestPlace {
       'name': name,
       'address': address,
       'rating': rating,
+      'phone': phone,
     };
   }
 }

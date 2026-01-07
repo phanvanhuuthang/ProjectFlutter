@@ -10,7 +10,7 @@ class SplashScreen extends StatefulWidget {
   _SplashScreenState createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> 
+class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
@@ -19,7 +19,9 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    
+
+    print('🚀 SplashScreen initState được gọi!');
+
     _controller = AnimationController(
       duration: Duration(seconds: 2),
       vsync: this,
@@ -35,19 +37,27 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
+    print('⏱️ Đang đợi 3 giây trước khi navigate...');
+
     Timer(Duration(seconds: 3), () {
+      print('✅ Timer hoàn thành, bắt đầu navigate');
       _navigateToNextScreen();
     });
   }
 
   void _navigateToNextScreen() {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    
+
+    print('📱 isLoggedIn: ${authProvider.isLoggedIn}');
+    print('👤 currentUser: ${authProvider.currentUser?.email ?? "null"}');
+
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => authProvider.isLoggedIn 
-            ? MainScreen() 
-            : LoginScreen(),
+        builder: (_) {
+          print(
+              '🏠 Navigating to: ${authProvider.isLoggedIn ? "MainScreen" : "LoginScreen"}');
+          return authProvider.isLoggedIn ? MainScreen() : LoginScreen();
+        },
       ),
     );
   }

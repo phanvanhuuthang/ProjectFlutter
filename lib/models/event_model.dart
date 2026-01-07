@@ -57,7 +57,7 @@ class Event {
 
   factory Event.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
-    
+
     DateTime parseDate(dynamic value) {
       if (value == null) return DateTime.now();
       if (value is Timestamp) return value.toDate();
@@ -70,7 +70,7 @@ class Event {
       }
       return DateTime.now();
     }
-    
+
     return Event(
       id: doc.id,
       name: data['name'] ?? '',
@@ -92,9 +92,13 @@ class Event {
       availableTickets: data['availableTickets'] ?? 100,
       highlights: List<String>.from(data['highlights'] ?? []),
       gallery: List<String>.from(data['gallery'] ?? data['imageUrls'] ?? []),
-      schedule: (data['schedule'] as List? ?? [])
-          .map((s) => Schedule.fromMap(s))
-          .toList(),
+      schedule: (data['schedule'] is List)
+          ? (data['schedule'] as List)
+              .map((s) => s is Map<String, dynamic>
+                  ? Schedule.fromMap(s)
+                  : Schedule(time: s.toString(), activity: '', date: ''))
+              .toList()
+          : [],
       tips: data['tips'] ?? '',
       ticketLink: data['ticketLink'],
       organizer: data['organizer'] ?? 'Ban tổ chức sự kiện Huế',

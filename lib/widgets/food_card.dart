@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../models/food_model.dart';
 
 class FoodCard extends StatelessWidget {
@@ -32,28 +33,37 @@ class FoodCard extends StatelessWidget {
                 topLeft: Radius.circular(16),
                 bottomLeft: Radius.circular(16),
               ),
-              child: Image.network(
-                food.imageUrl,
+              child: CachedNetworkImage(
+                imageUrl: food.imageUrl,
                 width: 130,
                 height: 160,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 130,
-                    height: 160,
-                    color: Colors.grey[300],
-                    child: Center(
-                      child: Icon(
-                        Icons.restaurant_menu,
-                        size: 40,
-                        color: Colors.grey[500],
-                      ),
+                placeholder: (context, url) => Container(
+                  width: 130,
+                  height: 160,
+                  color: Colors.grey[200],
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
                     ),
-                  );
-                },
+                  ),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  width: 130,
+                  height: 160,
+                  color: Colors.grey[300],
+                  child: Center(
+                    child: Icon(
+                      Icons.restaurant_menu,
+                      size: 40,
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                ),
+                memCacheWidth: 400,
               ),
             ),
-            
+
             // Info Section
             Expanded(
               child: Padding(
@@ -86,10 +96,6 @@ class FoodCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: Colors.amber.shade50,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: Colors.amber,
-                              width: 1,
-                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -109,29 +115,8 @@ class FoodCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    SizedBox(height: 6),
-                    
-                    // Category
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Color(0xFFE8E4F3),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        food.category,
-                        style: TextStyle(
-                          color: Color(0xFF6A5ACD),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
                     SizedBox(height: 8),
-                    
+
                     // Description
                     Text(
                       food.description,
@@ -144,7 +129,7 @@ class FoodCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 10),
-                    
+
                     // Restaurant
                     Row(
                       children: [
@@ -167,24 +152,27 @@ class FoodCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    SizedBox(height: 10),
-                    
-                    // Price
+                    SizedBox(height: 6),
+
+                    // Address
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          '${NumberFormat('#,###').format(food.price)}đ',
-                          style: TextStyle(
-                            color: Color(0xFF6A5ACD),
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
                         Icon(
-                          Icons.arrow_forward_ios,
+                          Icons.location_on_outlined,
                           size: 16,
-                          color: Color(0xFF6A5ACD),
+                          color: Colors.grey[500],
+                        ),
+                        SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            food.location,
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 12,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),

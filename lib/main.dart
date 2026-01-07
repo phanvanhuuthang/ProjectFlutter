@@ -14,6 +14,10 @@ import 'screens/splash_screen.dart';
 import 'screens/main_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/vehicles/vehicles_screen.dart';
+import 'screens/events/events_screen.dart';
+import 'screens/attractions/attractions_screen.dart';
+import 'screens/foods/foods_screen.dart';
 import 'utils/themes.dart';
 import 'services/storage_service.dart';
 import 'services/notification_service.dart';
@@ -23,7 +27,7 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  
+
   // Initialize services
   await StorageService.init();
   await NotificationService().initialize();
@@ -56,6 +60,10 @@ class MyApp extends StatelessWidget {
           '/main': (context) => MainScreen(),
           '/login': (context) => LoginScreen(),
           '/register': (context) => RegisterScreen(),
+          '/vehicles': (context) => VehiclesScreen(),
+          '/events': (context) => EventsScreen(),
+          '/attractions': (context) => AttractionsScreen(),
+          '/foods': (context) => FoodsScreen(),
         },
       ),
     );

@@ -1,13 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:carousel_slider/carousel_slider.dart';
+import 'package:intl/intl.dart';
 import '../../providers/hotel_provider.dart';
 import '../../providers/attraction_provider.dart';
 import '../../providers/food_provider.dart';
+import '../../providers/event_provider.dart';
+import '../../providers/vehicle_provider.dart';
 import 'package:hue_travel_app/screens/hotels/hotels_screen.dart';
+import '../profile/profile_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Load all data when screen initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      print('🔄 HomeScreen: Bắt đầu load data...');
+      context.read<HotelProvider>().fetchHotels().then((_) {
+        final hotels = context.read<HotelProvider>().hotels;
+        print('✅ Đã load ${hotels.length} hotels');
+      });
+      context.read<AttractionProvider>().fetchAttractions().then((_) {
+        final attractions = context.read<AttractionProvider>().attractions;
+        print('✅ Đã load ${attractions.length} attractions');
+      });
+      context.read<FoodProvider>().fetchFoods().then((_) {
+        final foods = context.read<FoodProvider>().foods;
+        print('✅ Đã load ${foods.length} foods');
+      });
+      context.read<EventProvider>().fetchEvents();
+      context.read<VehicleProvider>().fetchVehicles();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,9 +50,7 @@ class HomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(context),
-              const SizedBox(height: 16),
-              _buildBanner(),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               _buildQuickActions(context),
               const SizedBox(height: 24),
               _buildFeaturedSection(context),
@@ -37,107 +67,136 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(30),
-          bottomRight: Radius.circular(30),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return SizedBox(
+      height: 280,
+      child: Stack(
         children: [
-          const Text(
-            'Xin chào! 👋',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Khám phá Huế cùng chúng tôi',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.white70,
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            decoration: InputDecoration(
-              hintText: 'Tìm kiếm...',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+          // Banner ảnh từ attractions
+          Consumer<AttractionProvider>(
+            builder: (context, provider, child) {
+              final attractions = provider.attractions.take(5).toList();
+              final bannerImages = attractions.isNotEmpty
+                  ? attractions.map((a) => a.imageUrl).toList()
+                  : [
+                      'https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800',
+                      'https://images.unsplash.com/photo-1548013146-72479768bada?w=800',
+                    ];
 
-  Widget _buildBanner() {
-    final List<String> bannerImages = [
-      'https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800',
-      'https://images.unsplash.com/photo-1548013146-72479768bada?w=800',
-      'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=800',
-    ];
-
-    return CarouselSlider(
-      options: CarouselOptions(
-        height: 180,
-        autoPlay: true,
-        enlargeCenterPage: true,
-        aspectRatio: 16 / 9,
-        autoPlayInterval: const Duration(seconds: 3),
-      ),
-      items: bannerImages.map((imageUrl) {
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 5),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            image: DecorationImage(
-              image: NetworkImage(imageUrl),
-              fit: BoxFit.cover,
-            ),
+              return CarouselSlider(
+                options: CarouselOptions(
+                  height: 280,
+                  viewportFraction: 1.0,
+                  autoPlay: true,
+                  autoPlayInterval: const Duration(seconds: 4),
+                  autoPlayAnimationDuration: const Duration(milliseconds: 800),
+                ),
+                items: bannerImages.map((imageUrl) {
+                  return Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: NetworkImage(imageUrl),
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.3),
+                            Colors.black.withOpacity(0.7),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
           ),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: const LinearGradient(
-                colors: [Colors.black54, Colors.transparent],
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-              ),
-            ),
-            child: const Align(
-              alignment: Alignment.bottomLeft,
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Khám phá Huế',
+          // Nội dung chào mừng
+          Positioned(
+            left: 20,
+            right: 80,
+            bottom: 24,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Chào mừng đến Huế! 👋',
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
+                    fontSize: 28,
                     fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    height: 1.2,
+                    shadows: [
+                      Shadow(
+                        offset: Offset(0, 2),
+                        blurRadius: 8,
+                        color: Colors.black.withOpacity(0.5),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Khám phá vẻ đẹp cổ kính của cố đô Huế',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: Colors.white.withOpacity(0.9),
+                    fontWeight: FontWeight.w400,
+                    height: 1.3,
+                    shadows: [
+                      Shadow(
+                        offset: Offset(0, 1),
+                        blurRadius: 4,
+                        color: Colors.black.withOpacity(0.3),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Nút profile
+          Positioned(
+            top: 12,
+            right: 12,
+            child: SafeArea(
+              child: GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.15),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.person,
+                    color: Color(0xFF4F46E5),
+                    size: 26,
                   ),
                 ),
               ),
             ),
           ),
-        );
-      }).toList(),
+        ],
+      ),
     );
   }
 
@@ -250,13 +309,18 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildFeaturedSection(BuildContext context) {
+    final currencyFormat = NumberFormat('#,###', 'vi_VN');
+
     return Consumer<HotelProvider>(
       builder: (context, provider, child) {
         if (provider.isLoading) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final hotels = provider.hotels.take(3).toList();
+        // Sắp xếp theo giá từ cao xuống thấp và lấy top 3
+        final hotels = provider.hotels.toList()
+          ..sort((a, b) => b.price.compareTo(a.price));
+        final topHotels = hotels.take(3).toList();
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -287,9 +351,9 @@ class HomeScreen extends StatelessWidget {
                 height: 200,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  itemCount: hotels.length,
+                  itemCount: topHotels.length,
                   itemBuilder: (context, index) {
-                    final hotel = hotels[index];
+                    final hotel = topHotels[index];
                     return Container(
                       width: 280,
                       margin: const EdgeInsets.only(right: 16),
@@ -338,7 +402,7 @@ class HomeScreen extends StatelessWidget {
                                       ),
                                       const Spacer(),
                                       Text(
-                                        '${hotel.price.toStringAsFixed(0)}đ',
+                                        '${currencyFormat.format(hotel.price)} đ',
                                         style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.bold,
@@ -570,9 +634,3 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
-
-class FoodsScreen {}
-
-class EventsScreen {}
-
-class AttractionsScreen {}

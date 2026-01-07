@@ -45,10 +45,17 @@ class AuthProvider extends ChangeNotifier {
         // Create user document if it doesn't exist
         final user = _auth.currentUser;
         if (user != null) {
+          // Extract name from email if displayName is not available
+          String displayName = user.displayName ?? '';
+          if (displayName.isEmpty && user.email != null) {
+            // Use part before @ in email as name
+            displayName = user.email!.split('@')[0];
+          }
+
           _userModel = UserModel(
             id: userId,
             email: user.email ?? '',
-            name: user.displayName ?? 'User',
+            name: displayName,
             phone: user.phoneNumber ?? '',
             favorites: [],
             createdAt: DateTime.now(),
@@ -153,6 +160,45 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       print('Error signing out: $e');
+    }
+  }
+
+  Future<bool> updateUserProfile({
+    String? name,
+    String? phone,
+    String? photoUrl,
+  }) async {
+    try {
+      if (_user == null || _userModel == null) return false;
+
+      final updates = <String, dynamic>{};
+      if (name != null && name.isNotEmpty) updates['name'] = name;
+      if (phone != null && phone.isNotEmpty) updates['phone'] = phone;
+      if (photoUrl != null) updates['photoUrl'] = photoUrl;
+
+      if (updates.isEmpty) return true;
+
+      await _firestore
+          .collection(AppConstants.usersCollection)
+          .doc(_user!.uid)
+          .update(updates);
+
+      // Update local user model
+      _userModel = UserModel(
+        id: _userModel!.id,
+        email: _userModel!.email,
+        name: name ?? _userModel!.name,
+        phone: phone ?? _userModel!.phone,
+        photoUrl: photoUrl ?? _userModel!.photoUrl,
+        favorites: _userModel!.favorites,
+        createdAt: _userModel!.createdAt,
+      );
+
+      notifyListeners();
+      return true;
+    } catch (e) {
+      print('Error updating user profile: $e');
+      return false;
     }
   }
 

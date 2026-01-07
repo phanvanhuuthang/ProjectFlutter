@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../models/attraction_model.dart';
 
 class AttractionCard extends StatelessWidget {
@@ -68,27 +69,35 @@ class AttractionCard extends StatelessWidget {
                     topLeft: Radius.circular(16),
                     topRight: Radius.circular(16),
                   ),
-                  child: Image.network(
-                    attraction.imageUrl,
+                  child: CachedNetworkImage(
+                    imageUrl: attraction.imageUrl,
                     height: 200,
                     width: double.infinity,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        height: 200,
-                        color: Colors.grey[300],
-                        child: Center(
-                          child: Icon(
-                            Icons.landscape,
-                            size: 60,
-                            color: Colors.grey[500],
-                          ),
+                    placeholder: (context, url) => Container(
+                      height: 200,
+                      color: Colors.grey[200],
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
                         ),
-                      );
-                    },
+                      ),
+                    ),
+                    errorWidget: (context, url, error) => Container(
+                      height: 200,
+                      color: Colors.grey[300],
+                      child: Center(
+                        child: Icon(
+                          Icons.landscape,
+                          size: 60,
+                          color: Colors.grey[500],
+                        ),
+                      ),
+                    ),
+                    memCacheWidth: 800,
                   ),
                 ),
-                
+
                 // Category Badge
                 Positioned(
                   top: 12,
@@ -127,7 +136,7 @@ class AttractionCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                
+
                 // Rating Badge
                 Positioned(
                   top: 12,
@@ -164,7 +173,7 @@ class AttractionCard extends StatelessWidget {
                 ),
               ],
             ),
-            
+
             // Info Section
             Padding(
               padding: EdgeInsets.all(16),
@@ -183,7 +192,7 @@ class AttractionCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 8),
-                  
+
                   // Address
                   Row(
                     children: [
@@ -207,7 +216,7 @@ class AttractionCard extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: 8),
-                  
+
                   // Description
                   Text(
                     attraction.description,
@@ -220,7 +229,7 @@ class AttractionCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 12),
-                  
+
                   // Price and Opening Hours
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -249,7 +258,7 @@ class AttractionCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      
+
                       // Opening Hours
                       Container(
                         padding: EdgeInsets.symmetric(

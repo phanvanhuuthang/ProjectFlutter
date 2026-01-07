@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../models/event_model.dart';
 import '../../utils/constants.dart';
+import '../../providers/favorite_provider.dart';
+import '../../providers/auth_provider.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final EventModel event;
@@ -16,8 +19,6 @@ class EventDetailScreen extends StatefulWidget {
 }
 
 class _EventDetailScreenState extends State<EventDetailScreen> {
-  bool _isFavorite = false;
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -30,7 +31,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               children: [
                 _buildHeader(),
                 _buildDateTimeInfo(),
-                _buildLocationInfo(),
                 _buildPriceInfo(),
                 _buildDescription(),
                 _buildGallery(),
@@ -41,11 +41,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomBar(),
     );
   }
 
   Widget _buildAppBar() {
+    final favoriteProvider = Provider.of<FavoriteProvider>(context);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final isFavorite = favoriteProvider.isFavorite(widget.event.id);
+
     return SliverAppBar(
       expandedHeight: 300,
       pinned: true,
@@ -81,13 +84,33 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       actions: [
         IconButton(
           icon: Icon(
-            _isFavorite ? Icons.favorite : Icons.favorite_border,
-            color: _isFavorite ? Colors.red : Colors.white,
+            isFavorite ? Icons.favorite : Icons.favorite_border,
+            color: isFavorite ? Colors.red : Colors.white,
           ),
           onPressed: () {
-            setState(() {
-              _isFavorite = !_isFavorite;
-            });
+            if (authProvider.user != null) {
+              favoriteProvider.toggleFavorite(
+                authProvider.user!.uid,
+                widget.event.id,
+              );
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isFavorite
+                        ? 'Đã xóa khỏi yêu thích'
+                        : 'Đã thêm vào yêu thích',
+                  ),
+                  duration: Duration(seconds: 1),
+                ),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Vui lòng đăng nhập để sử dụng chức năng này'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            }
           },
         ),
         IconButton(
@@ -198,63 +221,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
-  Widget _buildLocationInfo() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.green[50],
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.green[100]!),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.green[100],
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.location_on,
-              color: Colors.green,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Địa điểm',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.event.location,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.map, color: Colors.green),
-            onPressed: () {
-              // Open map
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPriceInfo() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -292,9 +258,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  widget.event.isFree
-                      ? 'Miễn phí'
-                      : '${NumberFormat('#,###').format(widget.event.ticketPrice)}đ',
+                  _formatPrice(widget.event.price),
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -466,8 +430,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
-  Widget _buildInfoRow(
-      IconData icon, String label, String value, Color color) {
+  Widget _buildInfoRow(IconData icon, String label, String value, Color color) {
     return Row(
       children: [
         Container(
@@ -505,96 +468,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
-  Widget _buildBottomBar() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
-            spreadRadius: 1,
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: widget.event.availableTickets > 0 ||
-                        widget.event.isFree
-                    ? () {
-                        // Register for event
-                        _showRegistrationDialog();
-                      }
-                    : null,
-                icon: const Icon(Icons.confirmation_number),
-                label: Text(
-                  widget.event.isFree ? 'Đăng ký tham gia' : 'Đặt vé',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryColor,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  String _formatPrice(String price) {
+    // Xóa các ký tự không phải số
+    String numericPrice = price.replaceAll(RegExp(r'[^0-9]'), '');
 
-  void _showRegistrationDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Xác nhận đăng ký'),
-        content: Text(
-          widget.event.isFree
-              ? 'Bạn có muốn đăng ký tham gia sự kiện "${widget.event.name}"?'
-              : 'Bạn có muốn đặt vé cho sự kiện "${widget.event.name}"?\n\nGiá: ${NumberFormat('#,###').format(widget.event.price)}đ',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Hủy'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _processRegistration();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryColor,
-            ),
-            child: const Text('Xác nhận'),
-          ),
-        ],
-      ),
-    );
-  }
+    if (numericPrice.isEmpty) return price;
 
-  void _processRegistration() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          widget.event.isFree
-              ? 'Đăng ký tham gia thành công!'
-              : 'Đặt vé thành công! Vui lòng kiểm tra email.',
-        ),
-        backgroundColor: Colors.green,
-      ),
-    );
+    // Parse sang số
+    int priceValue = int.tryParse(numericPrice) ?? 0;
+
+    // Format với dấu phẩy ngăn cách hàng nghìn
+    final formatter = NumberFormat('#,###', 'vi_VN');
+    return '${formatter.format(priceValue)}đ';
   }
 }

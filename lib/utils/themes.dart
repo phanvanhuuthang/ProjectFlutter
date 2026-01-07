@@ -13,14 +13,14 @@ class AppThemes {
   static const Color orangeColor = Color(0xFFF97316);
 
   static ThemeData lightTheme = ThemeData(
-    useMaterial3: true,
+    useMaterial3: false,
     primaryColor: primaryColor,
-    scaffoldBackgroundColor: Color(0xFFF9FAFB),
+    scaffoldBackgroundColor: Color(0xFFFAFAFA),
     colorScheme: ColorScheme.light(
       primary: primaryColor,
       secondary: secondaryColor,
       error: redColor,
-      background: Color(0xFFF9FAFB),
+      background: Color(0xFFFAFAFA),
       surface: Colors.white,
     ),
     appBarTheme: AppBarTheme(
